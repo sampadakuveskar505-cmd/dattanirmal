@@ -69,7 +69,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
-
+{/* div */}
     <div className="border-t border-secondary-foreground/15">
         <div className="container-page flex flex-col gap-3 py-5 text-xs text-secondary-foreground/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} DattaNirmal Farms. All rights reserved.</p>
