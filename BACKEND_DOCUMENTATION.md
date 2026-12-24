@@ -4,7 +4,7 @@ This guide explains the live website, its database, the Admin Panel, and what st
 
 ## 1. Website and customer journey
 
-The site is built with React and TanStack Start and uses Lovable Cloud for sign-in and stored records. The public website is [dattanirmal.lovable.app](https://dattanirmal.lovable.app). Its main pages are:
+The site is built with React and TanStack Start and uses Lovable Cloud for sign-in and stored records. The public website is [https://dattanirmalkokanistore.com](https://dattanirmalkokanistore.com/). Its main pages are:
 
 | Page | Address | Purpose |
 | --- | --- | --- |
@@ -31,11 +31,11 @@ Customer → Website → Lovable Cloud sign-in and server actions → Database r
 
 ## 2. Sign-in and administrator access
 
-- Sign in at [dattanirmal.lovable.app/auth](https://dattanirmal.lovable.app/auth). Email/password and Google sign-in are available.
+- Sign in at [https://dattanirmalkokanistore.com/auth](https://dattanirmalkokanistore.com/auth). Email/password and Google sign-in are available.
 - Customers may view their own profile and orders. Protected pages send signed-out visitors to sign-in.
 - Admin access is assigned separately and checked on the server; a normal customer cannot gain access by changing the page in their browser.
 - The two existing admin accounts are `sampadakuveskar505@gmail.com` and `shubhamprabhu5909@gmail.com`. They use their own account credentials; no duplicate accounts are needed.
-- After a role change, sign out and back in to refresh the session. Then open [dattanirmal.lovable.app/admin](https://dattanirmal.lovable.app/admin), or choose Admin Panel from the account page.
+- After a role change, sign out and back in to refresh the session. Then open [https://dattanirmalkokanistore.com/admin](https://dattanirmalkokanistore.com/admin), or choose Admin Panel from the account page.
 
 ## 3. Where records are stored
 
@@ -102,13 +102,13 @@ These announcements are stored separately from products for sale. They do not ha
 
 ## 8. Publishing and buying a custom domain
 
-The website is already publicly available at [dattanirmal.lovable.app](https://dattanirmal.lovable.app). Editing the project preview does not automatically replace the live version.
+The website is already publicly available at [https://dattanirmalkokanistore.com](https://dattanirmalkokanistore.com/). Editing the project preview does not automatically replace the live version.
 
 ### Publish saved website changes
 
 1. In Lovable, open the project and choose **Publish**.
 2. Review the preview and choose **Publish changes**.
-3. Open `https://dattanirmal.lovable.app` to confirm the published version.
+3. Open `https://dattanirmalkokanistore.com/` to confirm the published version.
 
 The latest edits are still unpublished as of this guide. Publishing was not performed as part of this documentation work.
 

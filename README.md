@@ -1289,7 +1289,7 @@ Use realistic demo content and placeholder images where necessary, but structure
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://dattanirmal.lovable.app
+**Live app**: https://dattanirmalkokanistore.com/
 
 ## Build with Lovable
 

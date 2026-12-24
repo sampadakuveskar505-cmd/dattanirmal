@@ -80,7 +80,7 @@ export function Footer() {
             <a href="mailto:shubhamprabhu5909@gmail.com" className="inline-flex items-center gap-1.5">
               <Mail className="size-3.5" /> shubhamprabhu5909@gmail.com
             </a>
-            <span>FSSAI registration number: Pending</span>
+            <span>FSSAI registration number: 21525025001198</span>
           </p>
         </div>
       </div>
