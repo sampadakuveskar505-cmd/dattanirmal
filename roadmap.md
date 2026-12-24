@@ -1,6 +1,7 @@
 # Work roadmap
 
 - [ ] Provide the owner with a current pending-items checklist.
+- [ ] Route inquiries to the supplied phone and email while keeping Admin records; awaiting the alert preference.
 - [x] Add a pending FSSAI registration label to the site footer; ensure its phone link uses the displayed number.
 - [x] Add a shared Coming Soon section for seasonal foods on the homepage without inventing products.
 - [x] Add Admin Panel controls so admins can add, edit, hide, and remove upcoming seasonal products separately from purchasable products.
