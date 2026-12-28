@@ -34,8 +34,7 @@ export function useLiveProducts() {
   }, [query.data]);
 
   // Only enforce visibility once we actually received rows from the database.
-  const ready = map.size > 0;
-  return { map, ready };
+const ready = query.isFetched;  return { map, ready };
 }
 
 /** Full catalog with live pricing/stock applied and hidden (inactive) products removed. */
