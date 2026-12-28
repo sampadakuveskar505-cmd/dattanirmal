@@ -1,7 +1,22 @@
-import { Link } from "@tanstack/react-router";
-import { Menu, Search, ShoppingBag, Heart, User, Home, Store } from "lucide-react";
+
+import {
+  Menu,
+  Search,
+  Heart,
+  User,
+  Home,
+  Store,
+  MessageCircle,
+  ShoppingCart,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { Link } from "@tanstack/react-router";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,12 +44,14 @@ function Logo() {
 }
 
 export function Header() {
-  const { count, wishlist } = useCart();
+  const { wishlist, count } = useCart();
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user)));
+    supabase.auth.getUser().then(({ data }) => {
+      setSignedIn(Boolean(data.user));
+    });
   }, []);
 
   return (
@@ -50,12 +67,21 @@ export function Header() {
           <div className="flex items-center gap-3">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                  aria-label="Open menu"
+                >
                   <Menu />
                 </Button>
               </SheetTrigger>
+
               <SheetContent side="left" className="w-[17rem] p-6">
-                <SheetTitle className="font-serif text-xl">Menu</SheetTitle>
+                <SheetTitle className="font-serif text-xl">
+                  Menu
+                </SheetTitle>
+
                 <nav className="mt-6 flex flex-col gap-1">
                   {nav.map((n) => (
                     <Link
@@ -67,13 +93,25 @@ export function Header() {
                       {n.label}
                     </Link>
                   ))}
+
+                  <Link
+                    to="/cart"
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted"
+                  >
+                    Cart ({count})
+                  </Link>
                 </nav>
               </SheetContent>
             </Sheet>
+
             <Logo />
           </div>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-1 lg:flex"
+          >
             {nav.map((n) => (
               <Link
                 key={n.to}
@@ -87,11 +125,29 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon" asChild aria-label="Search products">
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              aria-label="Search products"
+            >
               <Link to="/shop">
                 <Search />
               </Link>
             </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              aria-label={`Cart, ${count} items`}
+            >
+              <Link to="/cart" className="relative">
+                <ShoppingCart />
+                {count > 0 && <Dot n={count} />}
+              </Link>
+            </Button>
+
             {!signedIn && (
               <Button asChild size="sm" className="hidden sm:inline-flex">
                 <Link to="/auth" search={{ redirect: "/account" }}>
@@ -99,21 +155,28 @@ export function Header() {
                 </Link>
               </Button>
             )}
-            <Button variant="ghost" size="icon" asChild aria-label="Account" className="hidden sm:inline-flex">
+
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              aria-label="Account"
+              className="hidden sm:inline-flex"
+            >
               <Link to="/account">
                 <User />
               </Link>
             </Button>
-            <Button variant="ghost" size="icon" asChild aria-label={`Wishlist, ${wishlist.length} items`}>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              aria-label={`Wishlist, ${wishlist.length} items`}
+            >
               <Link to="/account" className="relative">
                 <Heart />
                 {wishlist.length > 0 && <Dot n={wishlist.length} />}
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" asChild aria-label={`Cart, ${count} items`}>
-              <Link to="/cart" className="relative">
-                <ShoppingBag />
-                {count > 0 && <Dot n={count} />}
               </Link>
             </Button>
           </div>
@@ -127,8 +190,8 @@ export function Header() {
         {[
           { to: "/", label: "Home", Icon: Home },
           { to: "/shop", label: "Shop", Icon: Store },
+          { to: "/cart", label: "Cart", Icon: ShoppingCart },
           { to: "/account", label: "Account", Icon: User },
-          { to: "/cart", label: "Cart", Icon: ShoppingBag },
         ].map(({ to, label, Icon }) => (
           <Link
             key={label}
@@ -136,7 +199,12 @@ export function Header() {
             className="flex flex-col items-center gap-1 py-2.5 text-[0.68rem] font-medium text-muted-foreground data-[status=active]:text-accent"
             activeOptions={{ exact: to === "/" }}
           >
-            <Icon className="size-5" aria-hidden />
+            <span className="relative">
+              <Icon className="size-5" aria-hidden />
+              {label === "Cart" && count > 0 && (
+                <Dot n={count} />
+              )}
+            </span>
             {label}
           </Link>
         ))}
@@ -147,7 +215,7 @@ export function Header() {
 
 function Dot({ n }: { n: number }) {
   return (
-    <span className="absolute -right-0.5 -top-0.5 grid size-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[0.6rem] font-semibold text-accent-foreground">
+    <span className="absolute -right-2 -top-2 grid size-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[0.6rem] font-semibold text-accent-foreground">
       {n}
     </span>
   );

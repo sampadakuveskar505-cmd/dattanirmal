@@ -1,5 +1,5 @@
 import hero from "@/assets/hero-mangoes.jpg";
-import farm from "@/assets/farm-harvest.jpg";
+import farm from "@/assets/farm-harvest-new-.jpg";
 import farm1 from "@/assets/post_1_farm.png";
 import farm2 from "@/assets/post_2_farm.png";
 import kokani from "@/assets/kokani-products.jpg";

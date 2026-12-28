@@ -1,6 +1,17 @@
-import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Heart, Minus, Plus, Share2, Star, Truck, MapPin } from "lucide-react";
+
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  Heart,
+  Minus,
+  Plus,
+  Share2,
+  Star,
+  Truck,
+  MapPin,
+  MessageCircle,
+  ShoppingCart,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useCart } from "@/lib/cart";
-import { getProduct, inr, reviews, stockLabel } from "@/data/catalog";
+import { reviews, stockLabel, getProduct } from "@/data/catalog";
 import { useLiveCatalog, useLiveProducts, mergeProduct } from "@/lib/live-products";
 
 export const Route = createFileRoute("/product/$slug")({
@@ -21,7 +32,7 @@ export const Route = createFileRoute("/product/$slug")({
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.name} — Buy Online | Konkan Kokani` },
+          { title: `${loaderData.name} — Konkan Kokani` },
           { name: "description", content: loaderData.shortDescription },
           { property: "og:title", content: loaderData.name },
           { property: "og:description", content: loaderData.shortDescription },
@@ -31,31 +42,107 @@ export const Route = createFileRoute("/product/$slug")({
       : [],
   }),
   component: ProductPage,
-  errorComponent: () => <p className="container-page py-24">This product could not be loaded.</p>,
-  notFoundComponent: () => <p className="container-page py-24">Product not found.</p>,
+  errorComponent: () => (
+    <p className="container-page py-24">This product could not be loaded.</p>
+  ),
+  notFoundComponent: () => (
+    <p className="container-page py-24">Product not found.</p>
+  ),
 });
 
 function ProductPage() {
   const base = Route.useLoaderData();
-  const { map } = useLiveProducts();
+  const { map, ready } = useLiveProducts();
   const products = useLiveCatalog();
-  const product = useMemo(() => mergeProduct(base, map.get(base.slug)), [base, map]);
-  const navigate = useNavigate();
+
+  // All hooks must run before conditional returns.
   const { add, toggleWishlist, wishlist } = useCart();
+
   const [variantLabel, setVariantLabel] = useState(base.variants[0]!.label);
-  const variant = product.variants.find((v) => v.label === variantLabel) ?? product.variants[0]!;
-  const setVariant = (v: { label: string; price: number }) => setVariantLabel(v.label);
   const [qty, setQty] = useState(1);
   const [pin, setPin] = useState("");
   const [pinResult, setPinResult] = useState<string | null>(null);
+
+  const liveProduct = map.get(base.slug);
+
+  // Wait until live product data is loaded.
+  if (!ready) {
+    return (
+      <div className="container-page py-24 text-center">
+        <p className="text-muted-foreground">Loading product...</p>
+      </div>
+    );
+  }
+
+  // Block direct URL if product is inactive or unavailable.
+  if (!liveProduct) {
+    return (
+      <div className="container-page py-24 text-center">
+        <h1 className="text-2xl font-semibold">Product Unavailable</h1>
+        <p className="mt-3 text-muted-foreground">
+          This product is currently unavailable.
+        </p>
+        <Button asChild className="mt-6">
+          <Link to="/shop">Back to Shop</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const product = mergeProduct(base, liveProduct);
+
+  const variant =
+    product.variants.find((v) => v.label === variantLabel) ??
+    product.variants[0]!;
+
+  const setVariant = (v: { label: string; price: number }) => {
+    setVariantLabel(v.label);
+  };
+
   const stock = stockLabel(product.stock);
   const wished = wishlist.includes(product.slug);
 
-  const addToCart = () =>
+  const handleAddToCart = () => {
+    if (product.stock === 0) {
+      toast.error("This product is currently out of stock.");
+      return;
+    }
+
     add(
-      { slug: product.slug, name: product.name, variant: variant.label, price: variant.price, image: product.image },
+      {
+        slug: product.slug,
+        name: product.name,
+        variant: variant.label,
+        price: variant.price,
+        image: product.image,
+      },
       qty,
     );
+
+    toast.success(`${product.name} added to cart!`);
+  };
+
+  const orderOnWhatsApp = () => {
+    if (product.stock === 0) {
+      toast.error("This product is currently out of stock.");
+      return;
+    }
+
+    const message = `DattaNirmal – New Order Enquiry
+
+Hello! I want to enquire about this product:
+
+Product: ${product.name}
+Pack: ${variant.label}
+Quantity: ${qty}
+
+Please share the price and delivery details.
+
+Thank you!`;
+
+    const whatsappUrl = `https://wa.me/919284821855?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="container-page py-10">
@@ -80,6 +167,7 @@ function ProductPage() {
             height={1200}
             className="aspect-4/3 w-full rounded-3xl border border-border object-cover shadow-[var(--shadow-card)]"
           />
+
           <div className="mt-4 grid grid-cols-4 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <img
@@ -96,25 +184,28 @@ function ProductPage() {
         </div>
 
         <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">{product.name}</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">
+            {product.name}
+          </h1>
+
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
-              <Star className="size-4 fill-primary text-primary" aria-hidden /> {product.rating}
+              <Star
+                className="size-4 fill-primary text-primary"
+                aria-hidden
+              />
+              {product.rating}
             </span>
-            <span className="text-muted-foreground">{product.reviews} reviews</span>
-            <Badge variant={product.stock === 0 ? "destructive" : "secondary"}>{stock}</Badge>
+            <span className="text-muted-foreground">
+              {product.reviews} reviews
+            </span>
+            <Badge variant={product.stock === 0 ? "destructive" : "secondary"}>
+              {stock}
+            </Badge>
           </div>
 
-          <p className="mt-5 text-muted-foreground">{product.description}</p>
-
-          <p className="mt-6 flex items-baseline gap-3">
-            <span className="font-serif text-3xl font-semibold">{inr(variant.price)}</span>
-            {product.mrp > product.price && (
-              <span className="text-muted-foreground line-through">{inr(product.mrp)}</span>
-            )}
-            <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-              {Math.round(((product.mrp - product.price) / product.mrp) * 100)}% off
-            </span>
+          <p className="mt-5 text-muted-foreground">
+            {product.description}
           </p>
 
           <fieldset className="mt-7">
@@ -140,41 +231,66 @@ function ProductPage() {
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <div className="flex items-center rounded-full border border-border">
-              <Button variant="ghost" size="icon" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                aria-label="Decrease quantity"
+              >
                 <Minus className="size-4" />
               </Button>
-              <span className="w-10 text-center text-sm font-medium" aria-live="polite">
+
+              <span
+                className="w-10 text-center text-sm font-medium"
+                aria-live="polite"
+              >
                 {qty}
               </span>
-              <Button variant="ghost" size="icon" onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity">
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setQty((q) => q + 1)}
+                aria-label="Increase quantity"
+              >
                 <Plus className="size-4" />
               </Button>
             </div>
+          </div>
 
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <Button
               size="lg"
               variant="outline"
+              className="w-full gap-2"
               disabled={product.stock === 0}
-              onClick={() => {
-                addToCart();
-                toast.success("Added to cart");
-              }}
+              onClick={handleAddToCart}
             >
+              <ShoppingCart className="size-5" />
               Add to Cart
             </Button>
+
             <Button
               size="lg"
+              className="w-full gap-2"
               disabled={product.stock === 0}
-              onClick={() => {
-                addToCart();
-                navigate({ to: "/cart" });
-              }}
+              onClick={orderOnWhatsApp}
             >
-              Buy Now
+              <MessageCircle className="size-5" />
+              Order on WhatsApp
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Add to wishlist" onClick={() => toggleWishlist(product.slug)}>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Add to wishlist"
+              onClick={() => toggleWishlist(product.slug)}
+            >
               <Heart className={wished ? "fill-accent text-accent" : ""} />
             </Button>
+
             <Button
               variant="ghost"
               size="icon"
@@ -190,8 +306,10 @@ function ProductPage() {
 
           <div className="surface-card mt-8 space-y-4 p-5">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Truck className="size-4 text-leaf" aria-hidden /> Check delivery availability
+              <Truck className="size-4 text-leaf" aria-hidden />
+              Check delivery availability
             </div>
+
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -206,20 +324,31 @@ function ProductPage() {
               <Label htmlFor="pin" className="sr-only">
                 PIN code
               </Label>
-              <Input id="pin" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter PIN code" inputMode="numeric" />
+
+              <Input
+                id="pin"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="Enter PIN code"
+                inputMode="numeric"
+              />
+
               <Button type="submit" variant="secondary">
                 Check
               </Button>
             </form>
+
             {pinResult && (
               <p className="text-sm text-muted-foreground" role="status">
                 {pinResult}
               </p>
             )}
+
             {product.type === "mango" && (
               <ul className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                 <li className="flex items-center gap-2">
-                  <MapPin className="size-4 text-accent" aria-hidden /> Origin: Devgad, Maharashtra
+                  <MapPin className="size-4 text-accent" aria-hidden />
+                  Origin: Devgad, Maharashtra
                 </li>
                 <li>Naturally ripened</li>
                 <li>Seasonal availability</li>
@@ -238,9 +367,14 @@ function ProductPage() {
           <TabsTrigger value="returns">Returns</TabsTrigger>
           <TabsTrigger value="reviews">Reviews</TabsTrigger>
         </TabsList>
-        <TabsContent value="description" className="max-w-3xl py-6 text-muted-foreground">
+
+        <TabsContent
+          value="description"
+          className="max-w-3xl py-6 text-muted-foreground"
+        >
           {product.description}
         </TabsContent>
+
         <TabsContent value="details" className="py-6">
           <dl className="grid max-w-lg gap-3 text-sm">
             {[
@@ -249,33 +383,59 @@ function ProductPage() {
               ["Packing", "Cushioned carton, hygienically packed"],
               ["Storage", "Cool, dry place away from direct sunlight"],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-6 border-b border-border pb-2">
+              <div
+                key={k}
+                className="flex justify-between gap-6 border-b border-border pb-2"
+              >
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="font-medium capitalize">{v}</dd>
               </div>
             ))}
           </dl>
         </TabsContent>
-        <TabsContent value="shipping" className="max-w-3xl py-6 text-muted-foreground">
-          Orders are dispatched within 24-48 hours of packing. Mango boxes ship by air or surface depending on your
-          location, typically arriving in 2-4 days with tracking shared over WhatsApp and email.
+
+        <TabsContent
+          value="shipping"
+          className="max-w-3xl py-6 text-muted-foreground"
+        >
+          Orders are dispatched within 24-48 hours of packing. Mango boxes ship
+          by air or surface depending on your location, typically arriving in
+          2-4 days with tracking shared over WhatsApp and email.
         </TabsContent>
-        <TabsContent value="returns" className="max-w-3xl py-6 text-muted-foreground">
-          If a box arrives damaged, share photos within 24 hours of delivery and we will replace or refund the
-          affected fruit. Opened pantry products cannot be returned.
+
+        <TabsContent
+          value="returns"
+          className="max-w-3xl py-6 text-muted-foreground"
+        >
+          If a box arrives damaged, share photos within 24 hours of delivery and
+          we will replace or refund the affected fruit. Opened pantry products
+          cannot be returned.
         </TabsContent>
+
         <TabsContent value="reviews" className="py-6">
           <ul className="grid gap-6 sm:grid-cols-2">
             {reviews.map((r) => (
               <li key={r.name} className="surface-card p-5">
-                <p className="flex gap-0.5" aria-label={`${r.rating} out of 5 stars`}>
+                <p
+                  className="flex gap-0.5"
+                  aria-label={`${r.rating} out of 5 stars`}
+                >
                   {Array.from({ length: r.rating }).map((_, i) => (
-                    <Star key={i} className="size-3.5 fill-primary text-primary" aria-hidden />
+                    <Star
+                      key={i}
+                      className="size-3.5 fill-primary text-primary"
+                      aria-hidden
+                    />
                   ))}
                 </p>
-                <p className="mt-3 text-sm text-muted-foreground">{r.text}</p>
+
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {r.text}
+                </p>
+
                 <p className="mt-3 text-sm font-medium">
-                  {r.name} · <span className="text-muted-foreground">{r.city}</span>
+                  {r.name} ·{" "}
+                  <span className="text-muted-foreground">{r.city}</span>
                 </p>
               </li>
             ))}
@@ -284,7 +444,10 @@ function ProductPage() {
       </Tabs>
 
       <section className="mt-20">
-        <h2 className="text-2xl font-semibold">Frequently bought together</h2>
+        <h2 className="text-2xl font-semibold">
+          Frequently bought together
+        </h2>
+
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {products
             .filter((p) => p.slug !== product.slug)

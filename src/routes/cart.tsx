@@ -1,128 +1,195 @@
+
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { useEffect } from "react";
+import {
+  MessageCircle,
+  ShoppingBag,
+  Trash2,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageHero } from "@/components/site/PageShell";
 import { useCart } from "@/lib/cart";
-import { inr } from "@/data/catalog";
+import { useLiveProducts } from "@/lib/live-products";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "Your Cart | Konkan Kokani Farms" },
-      { name: "description", content: "Review your Devgad Alphonso mango boxes and Kokani products before checkout." },
-      { property: "og:title", content: "Your Cart | Konkan Kokani Farms" },
-      { property: "og:description", content: "Review your mango boxes and Kokani products before checkout." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "Your Cart | DattaNirmal Farms" },
+      {
+        name: "description",
+        content:
+          "Review your selected Devgad Alphonso mangoes and Kokani products before enquiring on WhatsApp.",
+      },
     ],
   }),
   component: CartPage,
 });
 
 function CartPage() {
-  const { lines, setQty, remove, subtotal } = useCart();
-  const [coupon, setCoupon] = useState("");
-  const [discount, setDiscount] = useState(0);
+  const { lines, remove, setQty } = useCart();
+  const { map, ready } = useLiveProducts();
 
-  const shipping = subtotal === 0 ? 0 : subtotal > 2500 ? 0 : 120;
-  const total = Math.max(0, subtotal - discount) + shipping;
+  // Automatically remove products that are no longer Live.
+  useEffect(() => {
+    if (!ready) return;
+
+    lines.forEach((item) => {
+      if (!map.has(item.slug)) {
+        remove(item.slug, item.variant);
+      }
+    });
+  }, [ready, map, lines, remove]);
+
+  // Show only products that are currently Live.
+  const visibleLines = ready
+    ? lines.filter((item) => map.has(item.slug))
+    : lines;
+
+  const orderOnWhatsApp = () => {
+    const productDetails = visibleLines
+      .map(
+        (item, index) =>
+          `${index + 1}. ${item.name}\nVariant: ${item.variant}\nQuantity: ${item.qty}`,
+      )
+      .join("\n\n");
+
+    if (visibleLines.length === 0) return;
+
+    const message = `DattaNirmal – New Order Enquiry
+
+Hello! I want to enquire about these products:
+
+${productDetails}
+
+Please share the price and delivery details.
+
+Thank you!`;
+
+    const whatsappUrl = `https://wa.me/919284821855?text=${encodeURIComponent(message)}`;
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <>
-      <PageHero eyebrow="Cart" title="Your basket from Konkan" />
-      <div className="container-page grid gap-10 py-12 lg:grid-cols-[1fr_22rem]">
-        <div>
-          {lines.length === 0 ? (
-            <div className="surface-card p-10 text-center">
-              <p className="font-serif text-xl">Your cart is empty</p>
-              <p className="mt-2 text-sm text-muted-foreground">Start with a box of Devgad Alphonso.</p>
-              <Button asChild className="mt-6">
-                <Link to="/shop">Browse products</Link>
-              </Button>
-            </div>
-          ) : (
-            <ul className="space-y-4">
-              {lines.map((l) => (
-                <li key={`${l.slug}-${l.variant}`} className="surface-card flex flex-wrap items-center gap-4 p-4">
-                  <img src={l.image} alt={l.name} loading="lazy" width={160} height={160} className="size-20 rounded-xl object-cover" />
-                  <div className="min-w-40 flex-1">
-                    <Link to="/product/$slug" params={{ slug: l.slug }} className="font-medium hover:text-accent">
-                      {l.name}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">{l.variant}</p>
-                    <p className="mt-1 text-sm font-medium">{inr(l.price)}</p>
+      <PageHero
+        eyebrow="Shopping Cart"
+        title="Your Selected Products"
+      />
+
+      <div className="container-page py-16">
+        <div className="surface-card mx-auto max-w-2xl p-8 sm:p-12">
+          <div className="text-center">
+            <ShoppingBag className="mx-auto size-12 text-accent" />
+
+            <h2 className="mt-5 font-serif text-2xl font-semibold">
+              {visibleLines.length > 0 ? "Your Cart" : "Your Cart is Empty"}
+            </h2>
+
+            <p className="mt-3 text-sm text-muted-foreground">
+              {visibleLines.length > 0
+                ? "Update your product quantities or remove products before continuing to WhatsApp."
+                : "Choose your favourite products and add them to your cart."}
+            </p>
+          </div>
+
+          {visibleLines.length > 0 && (
+            <ul className="mt-8 space-y-4">
+              {visibleLines.map((item) => (
+                <li
+                  key={`${item.slug}-${item.variant}`}
+                  className="flex items-center gap-3 rounded-xl border border-border p-4"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="size-16 shrink-0 rounded-lg object-cover"
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{item.name}</p>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Pack: {item.variant}
+                    </p>
+
+                    <div className="mt-3 inline-flex items-center rounded-full border border-border">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        disabled={item.qty <= 1}
+                        onClick={() =>
+                          setQty(item.slug, item.variant, item.qty - 1)
+                        }
+                      >
+                        <Minus className="size-3.5" />
+                      </Button>
+
+                      <span
+                        className="w-9 text-center text-sm font-medium"
+                        aria-live="polite"
+                      >
+                        {item.qty}
+                      </span>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label={`Increase quantity of ${item.name}`}
+                        onClick={() =>
+                          setQty(item.slug, item.variant, item.qty + 1)
+                        }
+                      >
+                        <Plus className="size-3.5" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center rounded-full border border-border">
-                    <Button variant="ghost" size="icon" aria-label="Decrease quantity" onClick={() => setQty(l.slug, l.variant, l.qty - 1)}>
-                      <Minus className="size-4" />
-                    </Button>
-                    <span className="w-8 text-center text-sm">{l.qty}</span>
-                    <Button variant="ghost" size="icon" aria-label="Increase quantity" onClick={() => setQty(l.slug, l.variant, l.qty + 1)}>
-                      <Plus className="size-4" />
-                    </Button>
-                  </div>
-                  <p className="w-24 text-right font-serif text-lg">{inr(l.price * l.qty)}</p>
-                  <Button variant="ghost" size="icon" aria-label={`Remove ${l.name}`} onClick={() => remove(l.slug, l.variant)}>
-                    <Trash2 className="size-4" />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${item.name}`}
+                    title="Remove product"
+                    onClick={() => remove(item.slug, item.variant)}
+                    className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="size-5" />
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-        </div>
 
-        <aside className="surface-card h-fit space-y-4 p-6">
-          <h2 className="font-serif text-xl">Order summary</h2>
-          <dl className="space-y-2 text-sm">
-            <Row label="Subtotal" value={inr(subtotal)} />
-            <Row label="Shipping" value={shipping === 0 ? "Free" : inr(shipping)} />
-            {discount > 0 && <Row label="Discount" value={`- ${inr(discount)}`} />}
-            <div className="border-t border-border pt-3">
-              <Row label="Total" value={inr(total)} bold />
-            </div>
-          </dl>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            {visibleLines.length > 0 ? (
+              <Button
+                size="lg"
+                className="gap-2 bg-[#25D366] text-white hover:bg-[#1DA851]"
+                onClick={orderOnWhatsApp}
+              >
+                <MessageCircle className="size-5" />
+                Order on WhatsApp
+              </Button>
+            ) : (
+              <Button asChild size="lg">
+                <Link to="/shop">Browse Products</Link>
+              </Button>
+            )}
 
-          <form
-            className="flex gap-2 pt-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (coupon.trim().toUpperCase() === "KONKAN10") {
-                setDiscount(Math.round(subtotal * 0.1));
-                toast.success("Coupon applied — 10% off");
-              } else {
-                setDiscount(0);
-                toast.error("Invalid coupon code");
-              }
-            }}
-          >
-            <Label htmlFor="coupon" className="sr-only">
-              Coupon code
-            </Label>
-            <Input id="coupon" value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Coupon code" />
-            <Button type="submit" variant="secondary">
-              Apply
+            <Button asChild size="lg" variant="outline">
+              <Link to="/shop">Continue Shopping</Link>
             </Button>
-          </form>
-
-          <Button asChild className="w-full" size="lg" disabled={lines.length === 0}>
-            <Link to="/checkout">Proceed to Checkout</Link>
-          </Button>
-          <p className="text-xs text-muted-foreground">Try code KONKAN10 for 10% off your first order.</p>
-        </aside>
+          </div>
+        </div>
       </div>
     </>
-  );
-}
-
-function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return (
-    <div className={`flex justify-between ${bold ? "font-serif text-lg font-semibold" : ""}`}>
-      <dt className={bold ? "" : "text-muted-foreground"}>{label}</dt>
-      <dd>{value}</dd>
-    </div>
   );
 }
