@@ -31,7 +31,7 @@ function CartPage() {
   const { lines, remove, setQty, count } = useCart();
   const { map, isSuccess } = useLiveProducts();
 
-  // Remove products only after a successful live products fetch.
+  // Remove inactive products only after a successful live fetch.
   useEffect(() => {
     if (!isSuccess) return;
 
@@ -42,12 +42,12 @@ function CartPage() {
     });
   }, [isSuccess, map, lines, remove]);
 
-  // Keep cart items visible if the live products request fails.
+  // Keep cart items visible even if live fetch fails.
   const visibleLines = isSuccess
     ? lines.filter((item) => map.has(item.slug))
     : lines;
 
-  // Validate stock only after a successful live products fetch.
+  // Validate stock only after successful fetch.
   const hasStockIssue =
     isSuccess &&
     visibleLines.some((item) => {
@@ -61,9 +61,7 @@ function CartPage() {
     });
 
   const orderOnWhatsApp = () => {
-    if (!isSuccess || visibleLines.length === 0 || hasStockIssue) {
-      return;
-    }
+    if (visibleLines.length === 0 || hasStockIssue) return;
 
     const productDetails = visibleLines
       .map(
@@ -86,7 +84,8 @@ Thank you!`;
 
     const whatsappUrl = `https://wa.me/919284821855?text=${encodeURIComponent(message)}`;
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    // Direct navigation avoids popup-blocker issues.
+    window.location.href = whatsappUrl;
   };
 
   return (
@@ -185,25 +184,17 @@ Thank you!`;
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            aria-label={`Increase quantity of ${item.name}`}
                             disabled={
                               isSuccess &&
                               (availableStock === undefined ||
                                 item.qty >= availableStock)
                             }
+                            aria-label={`Increase quantity of ${item.name}`}
                             onClick={() => {
-                              if (!isSuccess) {
-                                setQty(
-                                  item.slug,
-                                  item.variant,
-                                  item.qty + 1,
-                                );
-                                return;
-                              }
-
                               if (
-                                availableStock !== undefined &&
-                                item.qty < availableStock
+                                !isSuccess ||
+                                (availableStock !== undefined &&
+                                  item.qty < availableStock)
                               ) {
                                 setQty(
                                   item.slug,
@@ -275,10 +266,11 @@ Thank you!`;
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             {visibleLines.length > 0 ? (
               <Button
+                type="button"
                 size="lg"
                 className="gap-2 bg-[#25D366] text-white hover:bg-[#1DA851]"
                 onClick={orderOnWhatsApp}
-                disabled={isSuccess && hasStockIssue}
+                disabled={hasStockIssue}
               >
                 <MessageCircle className="size-5" />
                 Order on WhatsApp
