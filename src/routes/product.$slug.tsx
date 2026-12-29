@@ -10,7 +10,6 @@ import {
   Truck,
   MapPin,
   MessageCircle,
-  ShoppingCart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,11 +51,11 @@ export const Route = createFileRoute("/product/$slug")({
 
 function ProductPage() {
   const base = Route.useLoaderData();
-  const { map, ready } = useLiveProducts();
+  const { map, ready, error } = useLiveProducts();
   const products = useLiveCatalog();
 
   // All hooks must run before conditional returns.
-  const { add, toggleWishlist, wishlist } = useCart();
+  const { toggleWishlist, wishlist } = useCart();
 
   const [variantLabel, setVariantLabel] = useState(base.variants[0]!.label);
   const [qty, setQty] = useState(1);
@@ -66,7 +65,7 @@ function ProductPage() {
   const liveProduct = map.get(base.slug);
 
   // Wait until live product data is loaded.
-  if (!ready) {
+  if (!ready && !error) {
     return (
       <div className="container-page py-24 text-center">
         <p className="text-muted-foreground">Loading product...</p>
@@ -74,8 +73,9 @@ function ProductPage() {
     );
   }
 
-  // Block direct URL if product is inactive or unavailable.
-  if (!liveProduct) {
+  // Show unavailable only when Supabase fetch succeeds
+  // but the product is not active.
+  if (!error && !liveProduct) {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl font-semibold">Product Unavailable</h1>
@@ -89,6 +89,7 @@ function ProductPage() {
     );
   }
 
+  // Use static product data if Supabase fetch fails.
   const product = mergeProduct(base, liveProduct);
 
   const variant =
@@ -101,26 +102,6 @@ function ProductPage() {
 
   const stock = stockLabel(product.stock);
   const wished = wishlist.includes(product.slug);
-
-  const handleAddToCart = () => {
-    if (product.stock === 0) {
-      toast.error("This product is currently out of stock.");
-      return;
-    }
-
-    add(
-      {
-        slug: product.slug,
-        name: product.name,
-        variant: variant.label,
-        price: variant.price,
-        image: product.image,
-      },
-      qty,
-    );
-
-    toast.success(`${product.name} added to cart!`);
-  };
 
   const orderOnWhatsApp = () => {
     if (product.stock === 0) {
@@ -196,9 +177,11 @@ Thank you!`;
               />
               {product.rating}
             </span>
+
             <span className="text-muted-foreground">
               {product.reviews} reviews
             </span>
+
             <Badge variant={product.stock === 0 ? "destructive" : "secondary"}>
               {stock}
             </Badge>
@@ -210,6 +193,7 @@ Thank you!`;
 
           <fieldset className="mt-7">
             <legend className="text-sm font-medium">Weight / Pack</legend>
+
             <div className="mt-3 flex flex-wrap gap-2.5">
               {product.variants.map((v) => (
                 <button
@@ -258,18 +242,7 @@ Thank you!`;
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full gap-2"
-              disabled={product.stock === 0}
-              onClick={handleAddToCart}
-            >
-              <ShoppingCart className="size-5" />
-              Add to Cart
-            </Button>
-
+          <div className="mt-5">
             <Button
               size="lg"
               className="w-full gap-2"
@@ -277,7 +250,7 @@ Thank you!`;
               onClick={orderOnWhatsApp}
             >
               <MessageCircle className="size-5" />
-              Order on WhatsApp
+              Enquire on WhatsApp
             </Button>
           </div>
 

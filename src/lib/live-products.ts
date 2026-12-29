@@ -60,13 +60,16 @@ export function useLiveProducts() {
 
 /** Full catalog with live pricing/stock applied and hidden inactive products removed. */
 export function useLiveCatalog(): Product[] {
-  const { map, ready } = useLiveProducts();
+  const { map, ready, error } = useLiveProducts();
 
   return useMemo(() => {
+    // If Supabase fetch fails, keep the static catalogue visible.
+    if (error) return staticProducts;
+
     if (!ready) return staticProducts;
 
     return staticProducts
       .filter((p) => map.has(p.slug))
       .map((p) => mergeProduct(p, map.get(p.slug)));
-  }, [map, ready]);
+  }, [map, ready, error]);
 }
