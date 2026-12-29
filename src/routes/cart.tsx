@@ -278,7 +278,7 @@ Thank you!`;
                 size="lg"
                 className="gap-2 bg-[#25D366] text-white hover:bg-[#1DA851]"
                 onClick={orderOnWhatsApp}
-                disabled={!isSuccess || hasStockIssue}
+                disabled={isSuccess && hasStockIssue}
               >
                 <MessageCircle className="size-5" />
                 Order on WhatsApp
