@@ -387,7 +387,7 @@ function Home() {
       <Link
         to="/product/$slug"
         params={{ slug: "ole-kaju" }}
-        className="fixed bottom-5 right-4 z-50 flex items-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:bottom-7 sm:right-7"
+        className="fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:bottom-7 sm:right-7"
         aria-label="Explore Fresh Green Cashew"
       >
         <Leaf className="size-5" />
