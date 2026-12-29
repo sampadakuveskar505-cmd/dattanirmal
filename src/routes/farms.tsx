@@ -32,13 +32,12 @@ const journey = [
 function Farms() {
   return (
     <>
-      <PageHero
+      {/* <PageHero
         eyebrow="Our Farms"
         title="Where the fruit actually comes from"
-        description="A short walk through the orchards, sheds and hands your order passes through."
-      />
+        description="A short walk through the orchards, sheds and hands your order passes through." /> */}
 
-      <Section>
+      {/* <Section>
         <div className="grid gap-4 sm:grid-cols-3">
           {[images.farm, images.hero, images.kokani].map((src, i) => (
             <img
@@ -52,7 +51,7 @@ function Farms() {
             />
           ))}
         </div>
-      </Section>
+      </Section> */}
 
       <Section className="pt-0">
         <SectionHeading eyebrow="The Journey" title="Farm to delivery" />

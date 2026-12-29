@@ -20,6 +20,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DevgadMangoesRouteImport } from './routes/devgad-mangoes'
 import { Route as FarmsRouteImport } from './routes/farms'
 import { Route as KokaniProductsRouteImport } from './routes/kokani-products'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -79,6 +80,11 @@ const KokaniProductsRoute = KokaniProductsRouteImport.update({
   path: '/kokani-products',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/devgad-mangoes': typeof DevgadMangoesRoute
   '/farms': typeof FarmsRoute
   '/kokani-products': typeof KokaniProductsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/devgad-mangoes': typeof DevgadMangoesRoute
   '/farms': typeof FarmsRoute
   '/kokani-products': typeof KokaniProductsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/devgad-mangoes': typeof DevgadMangoesRoute
   '/farms': typeof FarmsRoute
   '/kokani-products': typeof KokaniProductsRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/devgad-mangoes'
     | '/farms'
     | '/kokani-products'
+    | '/reset-password'
     | '/shop'
     | '/account'
     | '/admin'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/devgad-mangoes'
     | '/farms'
     | '/kokani-products'
+    | '/reset-password'
     | '/shop'
     | '/account'
     | '/admin'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/devgad-mangoes'
     | '/farms'
     | '/kokani-products'
+    | '/reset-password'
     | '/shop'
     | '/_authenticated/account'
     | '/_authenticated/admin'
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   DevgadMangoesRoute: typeof DevgadMangoesRoute
   FarmsRoute: typeof FarmsRoute
   KokaniProductsRoute: typeof KokaniProductsRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ShopRoute: typeof ShopRoute
   ProductSlugRoute: typeof ProductSlugRoute
 }
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KokaniProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop': {
       id: '/shop'
       path: '/shop'
@@ -353,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevgadMangoesRoute: DevgadMangoesRoute,
   FarmsRoute: FarmsRoute,
   KokaniProductsRoute: KokaniProductsRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ShopRoute: ShopRoute,
   ProductSlugRoute: ProductSlugRoute,
 }

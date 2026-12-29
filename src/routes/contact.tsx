@@ -124,9 +124,9 @@ function Contact() {
                 </a>
               </Button>
             </div>
-            <div className="grid h-56 place-items-center rounded-2xl border border-dashed border-border bg-muted/50 text-sm text-muted-foreground">
+            {/* <div className="grid h-56 place-items-center rounded-2xl border border-dashed border-border bg-muted/50 text-sm text-muted-foreground">
               Map placeholder — connect Google Maps here
-            </div>
+            </div> */}
           </div>
         </div>
       </Section>

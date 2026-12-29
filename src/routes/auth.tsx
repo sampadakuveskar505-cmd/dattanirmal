@@ -1,3 +1,4 @@
+
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const target = safePath(redirect);
 
   useEffect(() => {
@@ -53,18 +55,23 @@ function AuthPage() {
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+
     setBusy(false);
+
     if (error) {
       toast.error(error.message);
       return;
     }
+
     await navigate({ to: target, replace: true });
   }
 
   async function signUp(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -73,27 +80,64 @@ function AuthPage() {
         data: { full_name: fullName, phone },
       },
     });
+
     setBusy(false);
-    if (error) return toast.error(error.message);
-    if (data.session) return navigate({ to: target, replace: true });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    if (data.session) {
+      return navigate({ to: target, replace: true });
+    }
+
     setSent(true);
   }
 
-  async function google() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      toast.error("Google sign-in failed. Please try again.");
+  async function sendPasswordReset() {
+    if (!email.trim()) {
+      toast.error("Please enter your registered email address.");
       return;
     }
-    if (result.redirected) return;
-    await navigate({ to: target, replace: true });
+
+    setBusy(true);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    setBusy(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    setResetSent(true);
+    toast.success("Password reset link sent. Please check your email.");
   }
 
+ async function google() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/account`,
+    },
+  });
+
+  if (error) {
+    toast.error(error.message);
+  }
+}
   return (
     <>
-      <PageHero eyebrow="Account" title="Sign in to Konkan Kokani" description="Track orders, save addresses and check out faster." />
+      <PageHero
+        eyebrow="Account"
+        title="Sign in to Konkan Kokani"
+        description="Track orders, save addresses and check out faster."
+      />
+
       <div className="container-page py-12">
         <div className="surface-card mx-auto max-w-md p-7">
           {sent ? (
@@ -105,11 +149,19 @@ function AuthPage() {
             </div>
           ) : (
             <>
-              <Button variant="outline" className="w-full" onClick={google} type="button">
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={google}
+                type="button"
+              >
                 Continue with Google
               </Button>
+
               <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
               </div>
 
               <Tabs defaultValue="signin">
@@ -126,14 +178,50 @@ function AuthPage() {
                   <form className="space-y-4 pt-6" onSubmit={signIn}>
                     <div>
                       <Label htmlFor="email">Email</Label>
-                      <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2" />
+                      <Input
+                        id="email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setResetSent(false);
+                        }}
+                        className="mt-2"
+                      />
                     </div>
+
                     <div>
                       <Label htmlFor="password">Password</Label>
-                      <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2" />
+                      <Input
+                        id="password"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="mt-2"
+                      />
                     </div>
+
+                    <div className="text-right">
+                      <button
+                        type="button"
+                        onClick={sendPasswordReset}
+                        disabled={busy}
+                        className="text-sm text-accent underline disabled:opacity-50"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+
+                    {resetSent && (
+                      <p className="text-sm text-green-600">
+                        Password reset link sent. Please check your email.
+                      </p>
+                    )}
+
                     <Button type="submit" className="w-full" disabled={busy}>
-                      Sign in
+                      {busy ? "Please wait..." : "Sign in"}
                     </Button>
                   </form>
                 </TabsContent>
@@ -142,22 +230,53 @@ function AuthPage() {
                   <form className="space-y-4 pt-6" onSubmit={signUp}>
                     <div>
                       <Label htmlFor="name">Full name</Label>
-                      <Input id="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2" />
+                      <Input
+                        id="name"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="mt-2"
+                      />
                     </div>
+
                     <div>
                       <Label htmlFor="phone">Phone</Label>
-                      <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-2" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className="mt-2"
+                      />
                     </div>
+
                     <div>
                       <Label htmlFor="email2">Email</Label>
-                      <Input id="email2" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2" />
+                      <Input
+                        id="email2"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="mt-2"
+                      />
                     </div>
+
                     <div>
                       <Label htmlFor="password2">Password</Label>
-                      <Input id="password2" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2" />
+                      <Input
+                        id="password2"
+                        type="password"
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="mt-2"
+                      />
                     </div>
+
                     <Button type="submit" className="w-full" disabled={busy}>
-                      Create account
+                      {busy ? "Please wait..." : "Create account"}
                     </Button>
                   </form>
                 </TabsContent>

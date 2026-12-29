@@ -302,5 +302,5 @@ export const reviews = [
 export const blogPosts = [
   { slug: "identify-authentic-devgad-alphonso", title: "How to Identify Authentic Devgad Alphonso Mangoes", category: "Devgad Mangoes", excerpt: "Shape, aroma, skin tone and weight — the practical checks we use in our own sorting sheds." },
   { slug: "why-devgad-alphonso-is-special", title: "Why Devgad Alphonso Is So Special", category: "Devgad Mangoes", excerpt: "Coastal air, laterite soil and old trees: what shapes the flavour of fruit from this stretch of Konkan." },
-  { slug: "storing-alphonso-mangoes", title: "How to Store Alphonso Mangoes at Home", category: "Health & Nutrition", excerpt: "Ripening in a paper bag, when to refrigerate, and how to keep the last few fruits from over-ripening." },
+  // { slug: "storing-alphonso-mangoes", title: "How to Store Alphonso Mangoes at Home", category: "Health & Nutrition", excerpt: "Ripening in a paper bag, when to refrigerate, and how to keep the last few fruits from over-ripening." },
 ];
