@@ -2,8 +2,14 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listLiveProducts, type LiveProduct } from "@/lib/shop.functions";
-import { products as staticProducts, type Product } from "@/data/catalog";
+import {
+  listLiveProducts,
+  type LiveProduct,
+} from "@/lib/shop.functions";
+import {
+  products as staticProducts,
+  type Product,
+} from "@/data/catalog";
 
 /** Merge live database price / mrp / stock onto the static catalog entry. */
 export function mergeProduct(
@@ -33,8 +39,20 @@ export function useLiveProducts() {
   const query = useQuery({
     queryKey: ["live-products"],
     queryFn: () => fetchLive(),
-    staleTime: 30_000,
-    retry: 1,
+
+    // Keep previously fetched data while refreshing.
+    placeholderData: (previousData) => previousData,
+
+    // Avoid frequent unnecessary API calls.
+    staleTime: 2 * 60 * 1000,
+
+    // Retry temporary network/server failures.
+    retry: 2,
+    retryDelay: 1000,
+
+    // Avoid refetching every time the user returns to the tab.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
   });
 
   const map = useMemo(() => {
@@ -47,14 +65,13 @@ export function useLiveProducts() {
     return m;
   }, [query.data]);
 
-  // Fetch completion is independent of how many products are returned.
-  const ready = query.isFetched;
-
   return {
     map,
-    ready,
+    ready: query.isFetched,
     error: query.error,
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isSuccess: query.isSuccess,
   };
 }
 
@@ -63,10 +80,10 @@ export function useLiveCatalog(): Product[] {
   const { map, ready, error } = useLiveProducts();
 
   return useMemo(() => {
-    // If Supabase fetch fails, keep the static catalogue visible.
-    if (error) return staticProducts;
-
-    if (!ready) return staticProducts;
+    // Keep the static catalogue visible if the database request fails.
+    if (error || !ready) {
+      return staticProducts;
+    }
 
     return staticProducts
       .filter((p) => map.has(p.slug))

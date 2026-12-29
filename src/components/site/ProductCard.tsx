@@ -7,10 +7,26 @@ import { useCart } from "@/lib/cart";
 import { stockLabel, type Product } from "@/data/catalog";
 
 export function ProductCard({ product }: { product: Product }) {
-  const { toggleWishlist, wishlist } = useCart();
+  const { add, toggleWishlist, wishlist } = useCart();
 
   const stock = stockLabel(product.stock);
   const wished = wishlist.includes(product.slug);
+  const defaultVariant = product.variants[0];
+
+  const handleAddToCart = () => {
+    if (!defaultVariant || product.stock <= 0) return;
+
+    add(
+      {
+        slug: product.slug,
+        name: product.name,
+        variant: defaultVariant.label,
+        price: defaultVariant.price,
+        image: product.image,
+      },
+      1
+    );
+  };
 
   return (
     <article className="group surface-card flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
@@ -101,16 +117,11 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex flex-col gap-2 pt-3">
           <Button
             className="w-full"
-            asChild
-            disabled={product.stock <= 0}
+            onClick={handleAddToCart}
+            disabled={product.stock <= 0 || !defaultVariant}
           >
-            <Link
-              to="/product/$slug"
-              params={{ slug: product.slug }}
-            >
-              <ShoppingCart className="mr-2 size-4" />
-              Select Variant
-            </Link>
+            <ShoppingCart className="mr-2 size-4" />
+            Add to Cart
           </Button>
 
           <Button variant="outline" className="w-full" asChild>

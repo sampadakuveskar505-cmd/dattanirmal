@@ -28,10 +28,10 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { lines, remove, setQty } = useCart();
+  const { lines, remove, setQty, count } = useCart();
   const { map, ready } = useLiveProducts();
 
-  // Automatically remove products that are no longer Live.
+  // Remove products that are no longer active.
   useEffect(() => {
     if (!ready) return;
 
@@ -42,12 +42,18 @@ function CartPage() {
     });
   }, [ready, map, lines, remove]);
 
-  // Show only products that are currently Live.
   const visibleLines = ready
     ? lines.filter((item) => map.has(item.slug))
     : lines;
 
+  const hasStockIssue = ready && visibleLines.some((item) => {
+    const liveProduct = map.get(item.slug);
+    return !liveProduct || liveProduct.stock <= 0 || item.qty > liveProduct.stock;
+  });
+
   const orderOnWhatsApp = () => {
+    if (visibleLines.length === 0 || hasStockIssue) return;
+
     const productDetails = visibleLines
       .map(
         (item, index) =>
@@ -55,13 +61,13 @@ function CartPage() {
       )
       .join("\n\n");
 
-    if (visibleLines.length === 0) return;
-
     const message = `DattaNirmal – New Order Enquiry
 
 Hello! I want to enquire about these products:
 
 ${productDetails}
+
+Total Items: ${count}
 
 Please share the price and delivery details.
 
@@ -96,76 +102,151 @@ Thank you!`;
           </div>
 
           {visibleLines.length > 0 && (
-            <ul className="mt-8 space-y-4">
-              {visibleLines.map((item) => (
-                <li
-                  key={`${item.slug}-${item.variant}`}
-                  className="flex items-center gap-3 rounded-xl border border-border p-4"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="size-16 shrink-0 rounded-lg object-cover"
-                  />
+            <>
+              <ul className="mt-8 space-y-4">
+                {visibleLines.map((item) => {
+                  const liveProduct = map.get(item.slug);
+                  const availableStock = ready
+                    ? liveProduct?.stock ?? 0
+                    : undefined;
 
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{item.name}</p>
+                  const stockExceeded =
+                    availableStock !== undefined &&
+                    item.qty > availableStock;
 
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Pack: {item.variant}
-                    </p>
+                  return (
+                    <li
+                      key={`${item.slug}-${item.variant}`}
+                      className="flex items-center gap-3 rounded-xl border border-border p-4"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="size-16 shrink-0 rounded-lg object-cover"
+                      />
 
-                    <div className="mt-3 inline-flex items-center rounded-full border border-border">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">{item.name}</p>
+
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Pack: {item.variant}
+                        </p>
+
+                        {ready && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {availableStock === 0
+                              ? "Out of Stock"
+                              : `Available stock: ${availableStock}`}
+                          </p>
+                        )}
+
+                        <div className="mt-3 inline-flex items-center rounded-full border border-border">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={`Decrease quantity of ${item.name}`}
+                            disabled={item.qty <= 1}
+                            onClick={() =>
+                              setQty(item.slug, item.variant, item.qty - 1)
+                            }
+                          >
+                            <Minus className="size-3.5" />
+                          </Button>
+
+                          <span
+                            className="w-9 text-center text-sm font-medium"
+                            aria-live="polite"
+                          >
+                            {item.qty}
+                          </span>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={`Increase quantity of ${item.name}`}
+                            disabled={
+                              ready &&
+                              (availableStock === undefined ||
+                                item.qty >= availableStock)
+                            }
+                            onClick={() => {
+                              if (
+                                availableStock !== undefined &&
+                                item.qty < availableStock
+                              ) {
+                                setQty(
+                                  item.slug,
+                                  item.variant,
+                                  item.qty + 1,
+                                );
+                              } else if (!ready) {
+                                setQty(
+                                  item.slug,
+                                  item.variant,
+                                  item.qty + 1,
+                                );
+                              }
+                            }}
+                          >
+                            <Plus className="size-3.5" />
+                          </Button>
+                        </div>
+
+                        {stockExceeded && (
+                          <p className="mt-2 text-xs text-destructive">
+                            Please reduce quantity to {availableStock}.
+                          </p>
+                        )}
+                      </div>
+
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-8"
-                        aria-label={`Decrease quantity of ${item.name}`}
-                        disabled={item.qty <= 1}
-                        onClick={() =>
-                          setQty(item.slug, item.variant, item.qty - 1)
-                        }
+                        aria-label={`Remove ${item.name}`}
+                        title="Remove product"
+                        onClick={() => remove(item.slug, item.variant)}
+                        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
-                        <Minus className="size-3.5" />
+                        <Trash2 className="size-5" />
                       </Button>
+                    </li>
+                  );
+                })}
+              </ul>
 
-                      <span
-                        className="w-9 text-center text-sm font-medium"
-                        aria-live="polite"
-                      >
-                        {item.qty}
-                      </span>
+              <div className="mt-6 rounded-xl bg-muted p-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    Total Products
+                  </span>
+                  <span className="font-medium">
+                    {visibleLines.length}
+                  </span>
+                </div>
 
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-8"
-                        aria-label={`Increase quantity of ${item.name}`}
-                        onClick={() =>
-                          setQty(item.slug, item.variant, item.qty + 1)
-                        }
-                      >
-                        <Plus className="size-3.5" />
-                      </Button>
-                    </div>
-                  </div>
+                <div className="mt-2 flex justify-between">
+                  <span className="text-muted-foreground">
+                    Total Quantity
+                  </span>
+                  <span className="font-medium">{count}</span>
+                </div>
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${item.name}`}
-                    title="Remove product"
-                    onClick={() => remove(item.slug, item.variant)}
-                    className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 className="size-5" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Final prices and delivery charges will be confirmed on WhatsApp.
+                </p>
+              </div>
+            </>
+          )}
+
+          {hasStockIssue && (
+            <p className="mt-4 text-sm text-destructive" role="alert">
+              Please update the quantity or remove unavailable products before checkout.
+            </p>
           )}
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -174,6 +255,7 @@ Thank you!`;
                 size="lg"
                 className="gap-2 bg-[#25D366] text-white hover:bg-[#1DA851]"
                 onClick={orderOnWhatsApp}
+                disabled={!ready || hasStockIssue}
               >
                 <MessageCircle className="size-5" />
                 Order on WhatsApp

@@ -10,6 +10,7 @@ import {
   Truck,
   MapPin,
   MessageCircle,
+  ShoppingCart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,11 @@ import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useCart } from "@/lib/cart";
 import { reviews, stockLabel, getProduct } from "@/data/catalog";
-import { useLiveCatalog, useLiveProducts, mergeProduct } from "@/lib/live-products";
+import {
+  useLiveCatalog,
+  useLiveProducts,
+  mergeProduct,
+} from "@/lib/live-products";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: ({ params }) => {
@@ -28,6 +33,7 @@ export const Route = createFileRoute("/product/$slug")({
     if (!product) throw notFound();
     return product;
   },
+
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
@@ -40,48 +46,54 @@ export const Route = createFileRoute("/product/$slug")({
         ]
       : [],
   }),
+
   component: ProductPage,
+
   errorComponent: () => (
-    <p className="container-page py-24">This product could not be loaded.</p>
+    <p className="container-page py-24">
+      This product could not be loaded.
+    </p>
   ),
+
   notFoundComponent: () => (
-    <p className="container-page py-24">Product not found.</p>
+    <p className="container-page py-24">
+      Product not found.
+    </p>
   ),
 });
 
 function ProductPage() {
   const base = Route.useLoaderData();
-  const { map, ready, error } = useLiveProducts();
+
+  const { map, isSuccess } = useLiveProducts();
   const products = useLiveCatalog();
 
-  // All hooks must run before conditional returns.
-  const { toggleWishlist, wishlist } = useCart();
+  const {
+    add,
+    toggleWishlist,
+    wishlist,
+  } = useCart();
 
-  const [variantLabel, setVariantLabel] = useState(base.variants[0]!.label);
+  const [variantLabel, setVariantLabel] = useState(
+    base.variants[0]!.label,
+  );
   const [qty, setQty] = useState(1);
   const [pin, setPin] = useState("");
   const [pinResult, setPinResult] = useState<string | null>(null);
 
   const liveProduct = map.get(base.slug);
 
-  // Wait until live product data is loaded.
-  if (!ready && !error) {
+  if (isSuccess && !liveProduct) {
     return (
       <div className="container-page py-24 text-center">
-        <p className="text-muted-foreground">Loading product...</p>
-      </div>
-    );
-  }
+        <h1 className="text-2xl font-semibold">
+          Product Unavailable
+        </h1>
 
-  // Show unavailable only when Supabase fetch succeeds
-  // but the product is not active.
-  if (!error && !liveProduct) {
-    return (
-      <div className="container-page py-24 text-center">
-        <h1 className="text-2xl font-semibold">Product Unavailable</h1>
         <p className="mt-3 text-muted-foreground">
           This product is currently unavailable.
         </p>
+
         <Button asChild className="mt-6">
           <Link to="/shop">Back to Shop</Link>
         </Button>
@@ -89,7 +101,6 @@ function ProductPage() {
     );
   }
 
-  // Use static product data if Supabase fetch fails.
   const product = mergeProduct(base, liveProduct);
 
   const variant =
@@ -102,6 +113,31 @@ function ProductPage() {
 
   const stock = stockLabel(product.stock);
   const wished = wishlist.includes(product.slug);
+
+  const addToCart = () => {
+    if (product.stock <= 0) {
+      toast.error("This product is currently out of stock.");
+      return;
+    }
+
+    if (qty > product.stock) {
+      toast.error(`Only ${product.stock} items are available.`);
+      return;
+    }
+
+    add(
+      {
+        slug: product.slug,
+        name: product.name,
+        variant: variant.label,
+        price: variant.price,
+        image: product.image,
+      },
+      qty,
+    );
+
+    toast.success(`${product.name} added to cart.`);
+  };
 
   const orderOnWhatsApp = () => {
     if (product.stock === 0) {
@@ -122,21 +158,31 @@ Please share the price and delivery details.
 Thank you!`;
 
     const whatsappUrl = `https://wa.me/919284821855?text=${encodeURIComponent(message)}`;
+
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
     <div className="container-page py-10">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+      <nav
+        aria-label="Breadcrumb"
+        className="text-sm text-muted-foreground"
+      >
         <Link to="/" className="hover:text-accent">
           Home
         </Link>
+
         <span aria-hidden> / </span>
+
         <Link to="/shop" className="hover:text-accent">
           Shop
         </Link>
+
         <span aria-hidden> / </span>
-        <span className="text-foreground">{product.name}</span>
+
+        <span className="text-foreground">
+          {product.name}
+        </span>
       </nav>
 
       <div className="mt-8 grid gap-12 lg:grid-cols-2">
@@ -182,7 +228,11 @@ Thank you!`;
               {product.reviews} reviews
             </span>
 
-            <Badge variant={product.stock === 0 ? "destructive" : "secondary"}>
+            <Badge
+              variant={
+                product.stock === 0 ? "destructive" : "secondary"
+              }
+            >
               {stock}
             </Badge>
           </div>
@@ -192,7 +242,9 @@ Thank you!`;
           </p>
 
           <fieldset className="mt-7">
-            <legend className="text-sm font-medium">Weight / Pack</legend>
+            <legend className="text-sm font-medium">
+              Weight / Pack
+            </legend>
 
             <div className="mt-3 flex flex-wrap gap-2.5">
               {product.variants.map((v) => (
@@ -219,6 +271,7 @@ Thank you!`;
                 variant="ghost"
                 size="icon"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
+                disabled={qty <= 1}
                 aria-label="Decrease quantity"
               >
                 <Minus className="size-4" />
@@ -234,7 +287,10 @@ Thank you!`;
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setQty((q) => q + 1)}
+                onClick={() =>
+                  setQty((q) => Math.min(product.stock, q + 1))
+                }
+                disabled={qty >= product.stock}
                 aria-label="Increase quantity"
               >
                 <Plus className="size-4" />
@@ -242,11 +298,22 @@ Thank you!`;
             </div>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-5 flex flex-col gap-3">
             <Button
               size="lg"
               className="w-full gap-2"
-              disabled={product.stock === 0}
+              disabled={product.stock <= 0}
+              onClick={addToCart}
+            >
+              <ShoppingCart className="size-5" />
+              Add to Cart
+            </Button>
+
+            <Button
+              size="lg"
+              variant="outline"
+              className="w-full gap-2"
+              disabled={product.stock <= 0}
               onClick={orderOnWhatsApp}
             >
               <MessageCircle className="size-5" />
@@ -261,7 +328,11 @@ Thank you!`;
               aria-label="Add to wishlist"
               onClick={() => toggleWishlist(product.slug)}
             >
-              <Heart className={wished ? "fill-accent text-accent" : ""} />
+              <Heart
+                className={
+                  wished ? "fill-accent text-accent" : ""
+                }
+              />
             </Button>
 
             <Button
@@ -269,7 +340,9 @@ Thank you!`;
               size="icon"
               aria-label="Share product"
               onClick={() => {
-                void navigator.clipboard?.writeText(window.location.href);
+                void navigator.clipboard?.writeText(
+                  window.location.href,
+                );
                 toast.success("Link copied");
               }}
             >
@@ -287,6 +360,7 @@ Thank you!`;
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
+
                 setPinResult(
                   /^\d{6}$/.test(pin)
                     ? `Delivery available to ${pin} — expected in 2-4 days.`
@@ -312,7 +386,10 @@ Thank you!`;
             </form>
 
             {pinResult && (
-              <p className="text-sm text-muted-foreground" role="status">
+              <p
+                className="text-sm text-muted-foreground"
+                role="status"
+              >
                 {pinResult}
               </p>
             )}
@@ -323,6 +400,7 @@ Thank you!`;
                   <MapPin className="size-4 text-accent" aria-hidden />
                   Origin: Devgad, Maharashtra
                 </li>
+
                 <li>Naturally ripened</li>
                 <li>Seasonal availability</li>
                 <li>Farm fresh, packed to order</li>
@@ -408,7 +486,9 @@ Thank you!`;
 
                 <p className="mt-3 text-sm font-medium">
                   {r.name} ·{" "}
-                  <span className="text-muted-foreground">{r.city}</span>
+                  <span className="text-muted-foreground">
+                    {r.city}
+                  </span>
                 </p>
               </li>
             ))}
