@@ -28,6 +28,10 @@ export const listLiveProducts = createServerFn({ method: "GET" }).handler(async 
     .select("slug, price, mrp, stock")
     .eq("is_active", true);
 
-  if (error) return [] as LiveProduct[];
-  return (data ?? []) as LiveProduct[];
+if (error) {
+  console.error("Supabase products fetch failed:", error);
+  throw new Error(`Products fetch failed: ${error.message}`);
+}
+
+return (data ?? []) as LiveProduct[];
 });
