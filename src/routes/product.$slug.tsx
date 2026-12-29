@@ -103,10 +103,11 @@ function ProductPage() {
 
   const product = mergeProduct(base, liveProduct);
 
-  const isComingSoon = [
+const isComingSoon = [
   "premium-devgad-hapus",
   "devgad-alphonso-mango-dozen",
   "alphonso-family-box",
+  "ole-kaju",
 ].includes(product.slug);
 
   const variant =

@@ -15,6 +15,7 @@ import hero2 from "@/assets/hero2.jpg";
 import hero3 from "@/assets/hero3.jpg";
 import hero4 from "@/assets/hero4.png";
 import hero5 from "@/assets/hero5.png";
+import oleKaju from "@/assets/ole-kaju-post.webp";
 
 export type Product = {
   slug: string;
@@ -45,6 +46,7 @@ export const categories = [
   { slug: "snacks", name: "Snacks", blurb: "Jackfruit chips, aam papad and more." },
   // { slug: "coconut", name: "Coconut Products", blurb: "Cold-pressed oil and coconut staples." },
   { slug: "traditional", name: "Traditional Foods", blurb: "Pantry classics from Konkan kitchens." },
+  { slug: "fresh-konkan", name: "Fresh Konkan Products", blurb: "Fresh seasonal products from Konkan." },
 ];
 
 const p = (x: Product) => x;
@@ -264,6 +266,26 @@ export const products: Product[] = [
     stock: 22,
     image: jkchips,
   }),
+  p({
+  slug: "ole-kaju",
+  name: "ओले काजू (Fresh Green Cashew)",
+  category: "fresh-konkan",
+  type: "kokani",
+  shortDescription: "Fresh Konkan green cashews.",
+  description: "Fresh green cashews from Konkan. Available from 1 January 2027.",
+  weight: "500 GM / 1 KG",
+  variants: [
+    { label: "500 GM", price: 0 },
+    { label: "1 KG", price: 0 },
+  ],
+  price: 0,
+  mrp: 0,
+  rating: 5,
+  reviews: 0,
+  stock: 10,
+  image: oleKaju,
+  seasonal: true,
+}),
 //   p({
 //  slug: "kokani-naral",
 //   name: "Kokani Naral",

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Leaf, Truck, ShieldCheck, PackageCheck, Star, ArrowRight, Quote } from "lucide-react";
@@ -47,7 +47,16 @@ const steps = [
   { n: "04", title: "Enjoy Konkan at home", text: "Ripening guidance included so every mango is eaten at its best." },
 ];
 
-function Home() {
+function Home() { 
+    const [isOleKajuAvailable, setIsOleKajuAvailable] = useState(false);
+
+  useEffect(() => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+    }).format(new Date());
+
+    setIsOleKajuAvailable(today >= "2027-01-01");
+  }, []);
   const mangoes = products.filter((p) => p.type === "mango");
   const kokani = products.filter((p) => p.type === "kokani").slice(0, 4);
   const [subscribing, setSubscribing] = useState(false);
@@ -374,6 +383,19 @@ function Home() {
           </form>
         </div>
       </Section>
+            {/* Sticky Ole Kaju Seasonal Button */}
+      <Link
+        to="/product/$slug"
+        params={{ slug: "ole-kaju" }}
+        className="fixed bottom-5 right-4 z-50 flex items-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:bottom-7 sm:right-7"
+        aria-label="Explore Fresh Green Cashew"
+      >
+        <Leaf className="size-5" />
+        <span>
+          {isOleKajuAvailable ? "ओले काजू – Available Now" : "ओले काजू – Coming Soon"}
+        </span>
+      </Link>
     </>
+    
   );
 }

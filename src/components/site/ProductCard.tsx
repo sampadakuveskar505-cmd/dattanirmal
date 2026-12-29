@@ -10,10 +10,11 @@ export function ProductCard({ product }: { product: Product }) {
   const { add, toggleWishlist, wishlist } = useCart();
 
   const stock = stockLabel(product.stock);
-  const isComingSoon = [
+const isComingSoon = [
   "premium-devgad-hapus",
   "devgad-alphonso-mango-dozen",
   "alphonso-family-box",
+  "ole-kaju",
 ].includes(product.slug);
   const wished = wishlist.includes(product.slug);
   const defaultVariant = product.variants[0];
