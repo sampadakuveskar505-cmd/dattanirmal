@@ -10,11 +10,16 @@ export function ProductCard({ product }: { product: Product }) {
   const { add, toggleWishlist, wishlist } = useCart();
 
   const stock = stockLabel(product.stock);
+  const isComingSoon = [
+  "premium-devgad-hapus",
+  "devgad-alphonso-mango-dozen",
+  "alphonso-family-box",
+].includes(product.slug);
   const wished = wishlist.includes(product.slug);
   const defaultVariant = product.variants[0];
 
   const handleAddToCart = () => {
-    if (!defaultVariant || product.stock <= 0) return;
+    if (isComingSoon || !defaultVariant || product.stock <= 0) return;
 
     add(
       {
@@ -45,6 +50,12 @@ export function ProductCard({ product }: { product: Product }) {
             className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         </Link>
+
+        {isComingSoon && (
+          <span className="absolute left-3 top-3 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground shadow">
+            Coming Soon
+          </span>
+        )}
 
         <button
           type="button"
@@ -101,12 +112,13 @@ export function ProductCard({ product }: { product: Product }) {
           <span
             className={cn(
               "ml-auto text-xs font-medium",
-              stock === "In Stock" && "text-leaf",
-              stock === "Low Stock" && "text-accent",
-              stock === "Out of Stock" && "text-destructive"
+              !isComingSoon && stock === "In Stock" && "text-leaf",
+              !isComingSoon && stock === "Low Stock" && "text-accent",
+              !isComingSoon && stock === "Out of Stock" && "text-destructive",
+              isComingSoon && "text-accent"
             )}
           >
-            {stock}
+            {isComingSoon ? "Coming Soon" : stock}
           </span>
         </div>
 
@@ -118,10 +130,10 @@ export function ProductCard({ product }: { product: Product }) {
           <Button
             className="w-full"
             onClick={handleAddToCart}
-            disabled={product.stock <= 0 || !defaultVariant}
+            disabled={isComingSoon || product.stock <= 0 || !defaultVariant}
           >
             <ShoppingCart className="mr-2 size-4" />
-            Add to Cart
+            {isComingSoon ? "Coming Soon" : "Add to Cart"}
           </Button>
 
           <Button variant="outline" className="w-full" asChild>

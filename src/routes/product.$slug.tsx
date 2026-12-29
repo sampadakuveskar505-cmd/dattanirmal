@@ -103,6 +103,12 @@ function ProductPage() {
 
   const product = mergeProduct(base, liveProduct);
 
+  const isComingSoon = [
+  "premium-devgad-hapus",
+  "devgad-alphonso-mango-dozen",
+  "alphonso-family-box",
+].includes(product.slug);
+
   const variant =
     product.variants.find((v) => v.label === variantLabel) ??
     product.variants[0]!;
@@ -115,6 +121,11 @@ function ProductPage() {
   const wished = wishlist.includes(product.slug);
 
   const addToCart = () => {
+    if (isComingSoon) {
+      toast.error("This product is coming soon.");
+      return;
+    }
+
     if (product.stock <= 0) {
       toast.error("This product is currently out of stock.");
       return;
@@ -140,7 +151,7 @@ function ProductPage() {
   };
 
   const orderOnWhatsApp = () => {
-    if (product.stock === 0) {
+    if (product.stock === 0 && !isComingSoon) {
       toast.error("This product is currently out of stock.");
       return;
     }
@@ -152,8 +163,9 @@ Hello! I want to enquire about this product:
 Product: ${product.name}
 Pack: ${variant.label}
 Quantity: ${qty}
+Availability: ${isComingSoon ? "Coming Soon" : "In Stock"}
 
-Please share the price and delivery details.
+Please share the availability, price and delivery details.
 
 Thank you!`;
 
@@ -186,7 +198,7 @@ Thank you!`;
       </nav>
 
       <div className="mt-8 grid gap-12 lg:grid-cols-2">
-        <div>
+        <div className="relative">
           <img
             src={product.image}
             alt={product.name}
@@ -194,6 +206,12 @@ Thank you!`;
             height={1200}
             className="aspect-4/3 w-full rounded-3xl border border-border object-cover shadow-[var(--shadow-card)]"
           />
+
+          {isComingSoon && (
+            <span className="absolute left-4 top-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow">
+              Coming Soon
+            </span>
+          )}
 
           <div className="mt-4 grid grid-cols-4 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -230,12 +248,22 @@ Thank you!`;
 
             <Badge
               variant={
-                product.stock === 0 ? "destructive" : "secondary"
+                isComingSoon
+                  ? "secondary"
+                  : product.stock === 0
+                    ? "destructive"
+                    : "secondary"
               }
             >
-              {stock}
+              {isComingSoon ? "Coming Soon" : stock}
             </Badge>
           </div>
+
+          {isComingSoon && (
+            <p className="mt-4 rounded-xl bg-accent/10 p-4 text-sm font-medium text-accent">
+              Devgad Alphonso Mangoes are coming soon! Contact us on WhatsApp for availability updates.
+            </p>
+          )}
 
           <p className="mt-5 text-muted-foreground">
             {product.description}
@@ -271,7 +299,7 @@ Thank you!`;
                 variant="ghost"
                 size="icon"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                disabled={qty <= 1}
+                disabled={isComingSoon || qty <= 1}
                 aria-label="Decrease quantity"
               >
                 <Minus className="size-4" />
@@ -290,7 +318,7 @@ Thank you!`;
                 onClick={() =>
                   setQty((q) => Math.min(product.stock, q + 1))
                 }
-                disabled={qty >= product.stock}
+                disabled={isComingSoon || qty >= product.stock}
                 aria-label="Increase quantity"
               >
                 <Plus className="size-4" />
@@ -302,18 +330,18 @@ Thank you!`;
             <Button
               size="lg"
               className="w-full gap-2"
-              disabled={product.stock <= 0}
+              disabled={isComingSoon || product.stock <= 0}
               onClick={addToCart}
             >
               <ShoppingCart className="size-5" />
-              Add to Cart
+              {isComingSoon ? "Coming Soon" : "Add to Cart"}
             </Button>
 
             <Button
               size="lg"
               variant="outline"
               className="w-full gap-2"
-              disabled={product.stock <= 0}
+              disabled={product.stock <= 0 && !isComingSoon}
               onClick={orderOnWhatsApp}
             >
               <MessageCircle className="size-5" />
