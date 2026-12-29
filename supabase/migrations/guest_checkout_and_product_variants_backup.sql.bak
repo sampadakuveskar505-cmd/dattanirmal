@@ -1,0 +1,26 @@
+  IF EXISTS (
+    SELECT 1
+    FROM (
+      SELECT
+        x.value->>'product_slug' AS slug,
+        SUM((x.value->>'qty')::integer) AS requested_qty
+      FROM jsonb_array_elements(p_items) AS x(value)
+      GROUP BY x.value->>'product_slug'
+    ) requested
+    JOIN public.products p ON p.slug = requested.slug
+    WHERE requested.requested_qty > p.stock
+  ) THEN
+    RAISE EXCEPTION 'Insufficient product stock';
+  END IF;
+    -- Deduct stock for all ordered products.
+  UPDATE public.products AS p
+  SET stock = p.stock - requested.requested_qty
+  FROM (
+    SELECT
+      x.value->>'product_slug' AS slug,
+      SUM((x.value->>'qty')::integer) AS requested_qty
+    FROM jsonb_array_elements(p_items) AS x(value)
+    GROUP BY x.value->>'product_slug'
+  ) AS requested
+  WHERE p.slug = requested.slug
+    AND p.stock >= requested.requested_qty;
