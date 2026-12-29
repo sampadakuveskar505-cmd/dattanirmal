@@ -29,30 +29,41 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { lines, remove, setQty, count } = useCart();
-  const { map, ready } = useLiveProducts();
+  const { map, isSuccess } = useLiveProducts();
 
-  // Remove products that are no longer active.
+  // Remove products only after a successful live products fetch.
   useEffect(() => {
-    if (!ready) return;
+    if (!isSuccess) return;
 
     lines.forEach((item) => {
       if (!map.has(item.slug)) {
         remove(item.slug, item.variant);
       }
     });
-  }, [ready, map, lines, remove]);
+  }, [isSuccess, map, lines, remove]);
 
-  const visibleLines = ready
+  // Keep cart items visible if the live products request fails.
+  const visibleLines = isSuccess
     ? lines.filter((item) => map.has(item.slug))
     : lines;
 
-  const hasStockIssue = ready && visibleLines.some((item) => {
-    const liveProduct = map.get(item.slug);
-    return !liveProduct || liveProduct.stock <= 0 || item.qty > liveProduct.stock;
-  });
+  // Validate stock only after a successful live products fetch.
+  const hasStockIssue =
+    isSuccess &&
+    visibleLines.some((item) => {
+      const liveProduct = map.get(item.slug);
+
+      return (
+        !liveProduct ||
+        liveProduct.stock <= 0 ||
+        item.qty > liveProduct.stock
+      );
+    });
 
   const orderOnWhatsApp = () => {
-    if (visibleLines.length === 0 || hasStockIssue) return;
+    if (!isSuccess || visibleLines.length === 0 || hasStockIssue) {
+      return;
+    }
 
     const productDetails = visibleLines
       .map(
@@ -91,7 +102,9 @@ Thank you!`;
             <ShoppingBag className="mx-auto size-12 text-accent" />
 
             <h2 className="mt-5 font-serif text-2xl font-semibold">
-              {visibleLines.length > 0 ? "Your Cart" : "Your Cart is Empty"}
+              {visibleLines.length > 0
+                ? "Your Cart"
+                : "Your Cart is Empty"}
             </h2>
 
             <p className="mt-3 text-sm text-muted-foreground">
@@ -106,7 +119,8 @@ Thank you!`;
               <ul className="mt-8 space-y-4">
                 {visibleLines.map((item) => {
                   const liveProduct = map.get(item.slug);
-                  const availableStock = ready
+
+                  const availableStock = isSuccess
                     ? liveProduct?.stock ?? 0
                     : undefined;
 
@@ -132,7 +146,7 @@ Thank you!`;
                           Pack: {item.variant}
                         </p>
 
-                        {ready && (
+                        {isSuccess && (
                           <p className="mt-1 text-xs text-muted-foreground">
                             {availableStock === 0
                               ? "Out of Stock"
@@ -149,7 +163,11 @@ Thank you!`;
                             aria-label={`Decrease quantity of ${item.name}`}
                             disabled={item.qty <= 1}
                             onClick={() =>
-                              setQty(item.slug, item.variant, item.qty - 1)
+                              setQty(
+                                item.slug,
+                                item.variant,
+                                item.qty - 1,
+                              )
                             }
                           >
                             <Minus className="size-3.5" />
@@ -169,21 +187,24 @@ Thank you!`;
                             className="size-8"
                             aria-label={`Increase quantity of ${item.name}`}
                             disabled={
-                              ready &&
+                              isSuccess &&
                               (availableStock === undefined ||
                                 item.qty >= availableStock)
                             }
                             onClick={() => {
-                              if (
-                                availableStock !== undefined &&
-                                item.qty < availableStock
-                              ) {
+                              if (!isSuccess) {
                                 setQty(
                                   item.slug,
                                   item.variant,
                                   item.qty + 1,
                                 );
-                              } else if (!ready) {
+                                return;
+                              }
+
+                              if (
+                                availableStock !== undefined &&
+                                item.qty < availableStock
+                              ) {
                                 setQty(
                                   item.slug,
                                   item.variant,
@@ -209,7 +230,9 @@ Thank you!`;
                         size="icon"
                         aria-label={`Remove ${item.name}`}
                         title="Remove product"
-                        onClick={() => remove(item.slug, item.variant)}
+                        onClick={() =>
+                          remove(item.slug, item.variant)
+                        }
                         className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="size-5" />
@@ -255,7 +278,7 @@ Thank you!`;
                 size="lg"
                 className="gap-2 bg-[#25D366] text-white hover:bg-[#1DA851]"
                 onClick={orderOnWhatsApp}
-                disabled={!ready || hasStockIssue}
+                disabled={!isSuccess || hasStockIssue}
               >
                 <MessageCircle className="size-5" />
                 Order on WhatsApp
