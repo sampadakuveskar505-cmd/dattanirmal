@@ -64,17 +64,25 @@ function Contact() {
               setErrors({});
               setSending(true);
               try {
-                await sendEnquiry({
-                  data: {
-                    name: parsed.data.name,
-                    email: parsed.data.email,
-                    phone: parsed.data.phone ?? "",
-                    subject: parsed.data.subject,
-                    message: parsed.data.message,
-                  },
-                });
-                form.reset();
-                toast.success("Thanks — we'll get back to you within one working day.");
+               const result = await sendEnquiry({
+  data: {
+    name: parsed.data.name,
+    email: parsed.data.email,
+    phone: parsed.data.phone ?? "",
+    subject: parsed.data.subject,
+    message: parsed.data.message,
+  },
+});
+
+form.reset();
+
+if (result.emailSent) {
+  toast.success("Thanks! Your enquiry has been sent successfully.");
+} else {
+  toast.warning(
+    "Your enquiry was saved, but email notification could not be sent. Please call or WhatsApp us if urgent.",
+  );
+}
               } catch {
                 toast.error("Could not send your message. Please call or WhatsApp us on +91 9284821855.");
               } finally {
@@ -108,7 +116,7 @@ function Contact() {
             <div className="surface-card space-y-4 p-7 text-sm">
               <p className="flex items-start gap-3">
                 <MapPin className="mt-0.5 size-4 text-accent" aria-hidden />
-                Packing House, Devgad, Sindhudurg, Maharashtra 416613
+                At Post Mutat, Tal. Devgad, Sindhudurg, Maharashtra 416613
               </p>
               <p className="flex items-center gap-3">
                 <Phone className="size-4 text-accent" aria-hidden />
