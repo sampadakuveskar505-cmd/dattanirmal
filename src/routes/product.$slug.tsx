@@ -26,6 +26,7 @@ import {
   useLiveProducts,
   mergeProduct,
 } from "@/lib/live-products";
+import { isComingSoonProduct } from "@/lib/product-availability";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: ({ params }) => {
@@ -103,12 +104,7 @@ function ProductPage() {
 
   const product = mergeProduct(base, liveProduct);
 
-const isComingSoon = [
-  "premium-devgad-hapus",
-  "devgad-alphonso-mango-dozen",
-  "alphonso-family-box",
-  "ole-kaju",
-].includes(product.slug);
+const isComingSoon = isComingSoonProduct(product.slug);
 
   const variant =
     product.variants.find((v) => v.label === variantLabel) ??
@@ -234,37 +230,43 @@ Thank you!`;
             {product.name}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
-              <Star
-                className="size-4 fill-primary text-primary"
-                aria-hidden
-              />
-              {product.rating}
-            </span>
+         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+  {product.slug !== "ole-kaju" && (
+    <>
+      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+        <Star
+          className="size-4 fill-primary text-primary"
+          aria-hidden
+        />
+        {product.rating}
+      </span>
 
-            <span className="text-muted-foreground">
-              {product.reviews} reviews
-            </span>
+      <span className="text-muted-foreground">
+        {product.reviews} reviews
+      </span>
+    </>
+  )}
 
-            <Badge
-              variant={
-                isComingSoon
-                  ? "secondary"
-                  : product.stock === 0
-                    ? "destructive"
-                    : "secondary"
-              }
-            >
-              {isComingSoon ? "Coming Soon" : stock}
-            </Badge>
-          </div>
+  <Badge
+    variant={
+      isComingSoon
+        ? "secondary"
+        : product.stock === 0
+          ? "destructive"
+          : "secondary"
+    }
+  >
+    {isComingSoon ? "Coming Soon" : stock}
+  </Badge>
+</div>
 
-          {isComingSoon && (
-            <p className="mt-4 rounded-xl bg-accent/10 p-4 text-sm font-medium text-accent">
-              Devgad Alphonso Mangoes are coming soon! Contact us on WhatsApp for availability updates.
-            </p>
-          )}
+        {isComingSoon && (
+  <p className="mt-4 rounded-xl bg-accent/10 p-4 text-sm font-medium text-accent">
+    {product.slug === "ole-kaju"
+      ? "Fresh Green Cashews are coming soon! Contact us on WhatsApp for availability updates."
+      : "Devgad Alphonso Mangoes are coming soon! Contact us on WhatsApp for availability updates."}
+  </p>
+)}
 
           <p className="mt-5 text-muted-foreground">
             {product.description}

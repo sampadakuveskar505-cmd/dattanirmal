@@ -5,17 +5,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart";
 import { stockLabel, type Product } from "@/data/catalog";
+import { isComingSoonProduct } from "@/lib/product-availability";
 
 export function ProductCard({ product }: { product: Product }) {
   const { add, toggleWishlist, wishlist } = useCart();
 
   const stock = stockLabel(product.stock);
-const isComingSoon = [
-  "premium-devgad-hapus",
-  "devgad-alphonso-mango-dozen",
-  "alphonso-family-box",
-  "ole-kaju",
-].includes(product.slug);
+const isComingSoon = isComingSoonProduct(product.slug);
   const wished = wishlist.includes(product.slug);
   const defaultVariant = product.variants[0];
 
@@ -98,30 +94,34 @@ const isComingSoon = [
         </p>
 
         <div className="flex items-center gap-2 text-sm">
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-            <Star
-              className="size-3.5 fill-primary text-primary"
-              aria-hidden
-            />
-            {product.rating}
-          </span>
+  {product.slug !== "ole-kaju" && (
+    <>
+      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+        <Star
+          className="size-3.5 fill-primary text-primary"
+          aria-hidden
+        />
+        {product.rating}
+      </span>
 
-          <span className="text-xs text-muted-foreground">
-            ({product.reviews})
-          </span>
+      <span className="text-xs text-muted-foreground">
+        ({product.reviews})
+      </span>
+    </>
+  )}
 
-          <span
-            className={cn(
-              "ml-auto text-xs font-medium",
-              !isComingSoon && stock === "In Stock" && "text-leaf",
-              !isComingSoon && stock === "Low Stock" && "text-accent",
-              !isComingSoon && stock === "Out of Stock" && "text-destructive",
-              isComingSoon && "text-accent"
-            )}
-          >
-            {isComingSoon ? "Coming Soon" : stock}
-          </span>
-        </div>
+  <span
+    className={cn(
+      "ml-auto text-xs font-medium",
+      !isComingSoon && stock === "In Stock" && "text-leaf",
+      !isComingSoon && stock === "Low Stock" && "text-accent",
+      !isComingSoon && stock === "Out of Stock" && "text-destructive",
+      isComingSoon && "text-accent"
+    )}
+  >
+    {isComingSoon ? "Coming Soon" : stock}
+  </span>
+</div>
 
         <p className="text-xs text-muted-foreground">
           {product.weight}
