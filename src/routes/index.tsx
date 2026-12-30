@@ -11,6 +11,15 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { products, categories, reviews, images } from "@/data/catalog";
 import { submitEnquiry } from "@/lib/enquiries.functions";
 import { listPublishedSeasonalAnnouncements } from "@/lib/seasonal-announcements.functions";
+import oleKaju from "@/assets/ole-kaju-post.webp";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -48,6 +57,7 @@ const steps = [
 ];
 
 function Home() { 
+  const [selectedOleKajuPack, setSelectedOleKajuPack] = useState("500 GM");
     const [isOleKajuAvailable, setIsOleKajuAvailable] = useState(false);
 
   useEffect(() => {
@@ -384,17 +394,85 @@ function Home() {
         </div>
       </Section>
             {/* Sticky Ole Kaju Seasonal Button */}
-      <Link
-        to="/product/$slug"
-        params={{ slug: "ole-kaju" }}
-        className="fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:bottom-7 sm:right-7"
-        aria-label="Explore Fresh Green Cashew"
-      >
-        <Leaf className="size-5" />
-        <span>
-          {isOleKajuAvailable ? "ओले काजू – Available Now" : "ओले काजू – Coming Soon"}
+ {/* Sticky Ole Kaju Seasonal Button */}
+<Dialog>
+  <DialogTrigger asChild>
+    <button
+      type="button"
+      className="fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:bottom-7 sm:right-7"
+      aria-label="Explore Fresh Green Cashew"
+    >
+      <Leaf className="size-5" />
+      <span>
+        {isOleKajuAvailable
+          ? "ओले काजू – Available Now"
+          : "ओले काजू – Coming Soon"}
+      </span>
+    </button>
+  </DialogTrigger>
+
+  <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+    <DialogHeader>
+      <DialogTitle className="text-xl font-bold">
+        ओले काजू (Fresh Green Cashew)
+      </DialogTitle>
+      <DialogDescription>
+        Fresh Konkan green cashews. Available from 1 January 2027.
+      </DialogDescription>
+    </DialogHeader>
+
+    <div className="space-y-4">
+      <img
+        src={oleKaju}
+        alt="ओले काजू - Fresh Green Cashew"
+        className="w-full rounded-xl object-cover"
+      />
+
+      <div className="flex justify-center">
+        <span className="rounded-full bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-800">
+          {isOleKajuAvailable ? "Available Now" : "Coming Soon"}
         </span>
-      </Link>
+      </div>
+
+      <div>
+        <p className="mb-3 text-sm font-semibold">Select Pack Size</p>
+
+        <div className="grid grid-cols-2 gap-3">
+          {["500 GM", "1 KG"].map((pack) => (
+            <button
+              key={pack}
+              type="button"
+              onClick={() => setSelectedOleKajuPack(pack)}
+              aria-pressed={selectedOleKajuPack === pack}
+              className={`rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${
+                selectedOleKajuPack === pack
+                  ? "border-leaf bg-leaf text-white"
+                  : "border-border bg-background hover:border-leaf"
+              }`}
+            >
+              {pack}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-center text-sm text-muted-foreground">
+        Available from 1 January 2027
+      </p>
+
+      <a
+        href={`https://wa.me/919284821855?text=${encodeURIComponent(
+          `Hello, I am interested in ओले काजू (Fresh Green Cashew). Please share availability and price for ${selectedOleKajuPack}.`
+        )}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-full items-center justify-center rounded-lg bg-leaf px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+      >
+        WhatsApp Enquiry
+      </a>
+    </div>
+  </DialogContent>
+</Dialog>
     </>
     
   );
